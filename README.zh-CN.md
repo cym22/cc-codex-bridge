@@ -8,7 +8,7 @@ Claude Code（Anthropic）与 OpenAI Codex CLI 的本地桥接工具：两个终
 
 你只跟 Claude 说一句「让 Codex 去做」，它就把活投进你**已经开着的那个 Codex 窗口**。Codex 干完写回执，Claude 自动醒来接着验收。你不用在两个窗口之间来回复制粘贴。
 
-![流程图](docs/flow.png)
+![流程图](docs/flow.zh-CN.png)
 
 ## 为什么做这个
 

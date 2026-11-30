@@ -4,6 +4,8 @@
 
 **Let the Claude Code and Codex windows already open on your Mac hand off work to each other and reply automatically.**
 
+A tiny, dependency-free bridge between **Claude Code** (Anthropic) and **OpenAI Codex CLI**: two terminal AI coding agents working together as a team, with no server and no new sessions.
+
 Tell Claude "have Codex do it". The task lands in **the Codex window you already have open**. When Codex finishes, it writes a receipt, and Claude wakes up by itself to review the result. You no longer have to copy and paste between two AI windows.
 
 ![How it works](docs/flow.png)
@@ -47,6 +49,8 @@ Every message carries a task ID, and the same task ID is never delivered twice. 
 
 ## FAQ
 
+- **Can Claude Code send tasks to OpenAI Codex CLI (and get results back)?** Yes, that is exactly what this tool does, in both directions.
+- **Is this an MCP server?** No. It is three small Python scripts plus one Claude Code skill.
 - **"No active session found"**: the Codex window was opened only a moment ago and can't be found by name yet. The script automatically retries once with the session UUID, so you usually don't need to do anything.
 - **I closed the Claude window halfway through**: the receipt file is still there. Reopen the window and ask "is that task done?"; Claude checks with `wait_reply.py … --peek`.
 - **Codex says it can't write the file**: allow it to write to `~/.cc-codex-bridge`.

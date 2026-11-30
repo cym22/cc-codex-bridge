@@ -4,6 +4,8 @@
 
 **让你 Mac 上开着的 Claude Code 和 Codex 互相派活、自动回信。**
 
+Claude Code（Anthropic）与 OpenAI Codex CLI 的本地桥接工具：两个终端 AI 编程助手组队干活，多智能体协作，不用服务器，也不另开新会话。
+
 你只跟 Claude 说一句「让 Codex 去做」，它就把活投进你**已经开着的那个 Codex 窗口**。Codex 干完写回执，Claude 自动醒来接着验收。你不用在两个窗口之间来回复制粘贴。
 
 ![流程图](docs/flow.png)

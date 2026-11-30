@@ -1,0 +1,7 @@
+/TASK_*.md
+/docs/video_*.md
+/.qa/
+__pycache__/
+*.py[cod]
+.DS_Store
+/dist/

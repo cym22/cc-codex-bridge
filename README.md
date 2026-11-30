@@ -1,20 +1,22 @@
 # cc-codex-bridge
 
-**让你 Mac 上开着的 Claude Code 和 Codex 互相派活、自动回信。**
+**English** | [简体中文](README.zh-CN.md)
 
-你只跟 Claude 说一句「让 Codex 去做」，它就把活投进你**已经开着的那个 Codex 窗口**。Codex 干完写回执，Claude 自动醒来接着验收。你不用在两个窗口之间来回复制粘贴。
+**Let the Claude Code and Codex windows already open on your Mac hand off work to each other and reply automatically.**
 
-![流程图](docs/flow.png)
+Tell Claude "have Codex do it". The task lands in **the Codex window you already have open**. When Codex finishes, it writes a receipt, and Claude wakes up by itself to review the result. You no longer have to copy and paste between two AI windows.
 
-## 为什么做这个
+![How it works](docs/flow.png)
 
-- Claude 额度贵，Codex 额度松：Claude 当包工头，体力活分给 Codex。
-- 常见做法是让一方**另起一个新的 AI 进程**（`codex exec` / `claude -p`），新进程没有上下文。这个工具投进你正在用的原窗口，对方记得你们之前聊过什么。
-- 没有后台服务，不用开端口，只用两家官方 CLI 的公开功能。
+## Why
 
-## 安装（1 分钟）
+- **Claude is the lead, Codex does the heavy lifting.** Spend your Claude quota on planning and review, and hand the grunt work to Codex.
+- **It keeps the context.** The usual approach is to spin up a *new* AI process (`codex exec` / `claude -p`), which knows nothing about your conversation. This bridge delivers to the window you are already using, so the other side remembers what you've discussed.
+- **No daemon, no ports.** The bridge uses only public features of the two official CLIs.
 
-需要：macOS、Python 3.8+、Claude Code ≥ 2.1.224、Codex CLI ≥ 0.172。
+## Install (1 minute)
+
+Requires macOS, Python 3.8+, Claude Code ≥ 2.1.224 and Codex CLI ≥ 0.172.
 
 ```sh
 git clone https://github.com/cym22/cc-codex-bridge.git
@@ -22,77 +24,60 @@ cd cc-codex-bridge
 ./install.sh
 ```
 
-装完后，`~/.local/bin` 里会多出三个命令（`to_codex.py`、`reply.py`、`wait_reply.py`），Claude Code 里会多出一个技能 `connect-codex`。`~/.local/bin` 不在 PATH 里的话，把它加进去。
+This adds three commands to `~/.local/bin` (`to_codex.py`, `reply.py` and `wait_reply.py`) and a Claude Code skill named `connect-codex`. Make sure `~/.local/bin` is on your `PATH`.
 
-## 用法（3 步）
+## Usage (3 steps)
 
-1. **开 Claude 窗口并起名**：`claude -n claude-1`（已开着的窗口打 `/rename claude-1`）。
-2. **开 Codex 窗口**：`codex`，**先随便聊一句**，等它回完再打 `/rename codex-1`。
-   > ⚠️ 第一句就打 `/rename` 会变成会话标题，改名失败。
-3. **回到 Claude 窗口说**：「连 Codex，它叫 codex-1」。
+1. **Open Claude and give it a name:** `claude -n claude-1`. In a window that is already open, type `/rename claude-1`.
+2. **Open Codex:** run `codex`, **say anything first**, wait for the reply, then type `/rename codex-1`.
+   > ⚠️ If `/rename` is your very first message, it becomes the session title and the rename fails.
+3. **Back in Claude, say:** "connect codex codex-1".
 
-看到 Claude 说「通了」，就可以说「让 Codex 把 xx 做了」。
+Once Claude says it's connected, just say "have Codex do X".
 
-## 它是怎么工作的
+## How it works
 
-| 方向 | 做法 |
+| Direction | Mechanism |
 |---|---|
-| Claude → Codex | `to_codex.py` 调用 Codex 自带的 `codex queue`，把消息排进原窗口的队列 |
-| Codex → Claude | Codex 做完运行 `reply.py`，回执写到 `~/.cc-codex-bridge/inbox/<Claude窗口名>/<任务号>.md` |
-| Claude 怎么醒 | 派活后，Claude 在后台运行 `wait_reply.py` 等回执；回执一到，后台任务结束，Claude Code 会通知并唤醒原窗口 |
+| Claude → Codex | `to_codex.py` calls Codex's built-in `codex queue`, which adds the message to the open window's queue |
+| Codex → Claude | When Codex finishes, it runs `reply.py`, which writes a receipt to `~/.cc-codex-bridge/inbox/<claude-window>/<task-id>.md` |
+| How Claude wakes up | After sending a task, Claude runs `wait_reply.py` as a background task. When the receipt arrives, that task exits, and Claude Code notifies and wakes the original window |
 
-每条消息都带任务号。同一个任务号不会重复投递，所有记录写在 `~/.cc-codex-bridge/log/`。
+Every message carries a task ID, and the same task ID is never delivered twice. Everything is logged to `~/.cc-codex-bridge/log/`.
 
-## 常见问题
+## FAQ
 
-- **报 “No active session found”**：Codex 窗口刚开，按名字找不到它。脚本会自动换成会话 UUID 再投一次，一般不用管。
-- **Claude 窗口中途关掉了**：回执文件还在。重开窗口后问一句「那个任务做完没」，Claude 会用 `wait_reply.py … --peek` 去查。
-- **Codex 提示没权限写文件**：允许它写 `~/.cc-codex-bridge`。
-- **能不能发图片和数据**：放在两边都能访问的文件夹里，消息里只写路径。
+- **"No active session found"**: the Codex window was opened only a moment ago and can't be found by name yet. The script automatically retries once with the session UUID, so you usually don't need to do anything.
+- **I closed the Claude window halfway through**: the receipt file is still there. Reopen the window and ask "is that task done?"; Claude checks with `wait_reply.py … --peek`.
+- **Codex says it can't write the file**: allow it to write to `~/.cc-codex-bridge`.
+- **Can I send images or data?**: put them in a folder both sides can read, and send only the path.
 
-## 手动命令
+## Manual commands
 
 ```sh
-to_codex.py codex-1 --task T1 --kind task --reply-to claude-1 "检查 README 的安装步骤"
-wait_reply.py claude-1 --task T1          # Claude 侧，后台等待
-reply.py claude-1 --task T1 "改好了，见 README.md"   # Codex 侧
-wait_reply.py claude-1 --task T1 --peek   # 只查一次，不等待
+to_codex.py codex-1 --task T1 --kind task --reply-to claude-1 "Check the install steps in README"
+wait_reply.py claude-1 --task T1                       # Claude side, runs in the background
+reply.py claude-1 --task T1 "Done, see README.md"      # Codex side
+wait_reply.py claude-1 --task T1 --peek                # check once without waiting
 ```
 
-## 限制
+## Limitations
 
-- 只支持 macOS，且两个窗口要在同一台电脑上。
-- 依赖 `codex queue` 和 Claude Code 的后台任务通知，两家 CLI 大改版时可能需要跟着更新。
+- macOS only, and both windows must be on the same machine.
+- The bridge relies on `codex queue` and Claude Code's background-task notifications. A major release of either CLI may require an update.
 
-## 卸载
+## Uninstall
 
 ```sh
 ./uninstall.sh
 ```
 
-只删除安装时装进去的文件。之前被覆盖的文件会从备份恢复，日志和回执会保留。
+This removes only what the installer added. Any file the installer replaced is restored from its backup. Logs and receipts are kept.
 
-## 测试
+## Tests
 
 ```sh
 python3 -B -m unittest discover -s tests -v
 ```
-
----
-
-## English
-
-**Let the Claude Code and Codex windows already open on your Mac hand off work to each other and reply automatically.**
-
-Tell Claude "have Codex do it". The task lands in the Codex window you already have open, so it keeps its context. When Codex finishes, it writes a receipt, and Claude wakes up and reviews the result. There is no daemon and no extra model process; the bridge only uses public features of both CLIs.
-
-**Install:** `git clone … && cd cc-codex-bridge && ./install.sh` (macOS, Python 3.8+, Claude Code ≥ 2.1.224, Codex CLI ≥ 0.172).
-
-**Use:**
-1. Start Claude with `claude -n claude-1`.
-2. Start `codex`, chat once, then run `/rename codex-1`. Renaming in the first message turns it into the title instead.
-3. Tell Claude: "connect codex codex-1".
-
-**How it works:** Claude → Codex goes through `codex queue`. Codex → Claude goes through `reply.py`, which writes a receipt file. Claude waits for it with `wait_reply.py` running as a background Bash task, and finishing that task wakes the original Claude window.
 
 [MIT License](LICENSE)
